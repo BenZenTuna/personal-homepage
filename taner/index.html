@@ -689,7 +689,33 @@
   .project:hover {
     border-color: rgba(168,195,255,0.35);
     transform: translateY(-3px);
-    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35), 0 0 90px -30px var(--glow, transparent);
+  }
+  /* Each project has its own colour (--glow on the article): a faint wash
+     from the top corner and a light along the edge that brightens on hover
+     and, with a mouse, follows the cursor (--gx/--gy from taner-motion.js). */
+  .project::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, var(--glow, transparent) 9%, transparent), transparent 70%);
+  }
+  .project::after {
+    content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    border-radius: inherit; padding: 1px;
+    background: radial-gradient(520px circle at var(--gx, 85%) var(--gy, 0%),
+      color-mix(in srgb, var(--glow, transparent) 85%, transparent), transparent 65%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0.45; transition: opacity 400ms ease;
+  }
+  .project:hover::after { opacity: 1; }
+  .project-hero, .project-stack { position: relative; z-index: 1; }
+  /* Parallax: the pictures drift a little against the card as it scrolls
+     (--par, -1…1, from taner-motion.js), scaled up just enough to hide edges. */
+  .motion .project .project-media { overflow: hidden; }
+  .motion .project .project-media img {
+    scale: 1.07;
+    translate: 0 calc(var(--par, 0) * -9px);
   }
   .project-head {
     padding: 28px 32px 20px;
@@ -1098,14 +1124,43 @@
     cursor: zoom-in;
     flex: 1 1 auto;
   }
-  .tee-art-btn img {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    object-fit: contain; object-position: center center;
-    transition: transform 600ms ease;
+  /* Every design is shown on the same shirt: one silhouette, filled with the
+     colour of the design's own background (--shirt, set on each .shirt), so
+     the art melts into the fabric and the nine read as one collection. */
+  .tee-art-btn {
+    container-type: size;
+    background-image:
+      radial-gradient(ellipse 60% 55% at 50% 45%, rgba(168,195,255,0.07), transparent 70%),
+      linear-gradient(160deg, #141822 0%, #0b0d14 100%);
+  }
+  .shirt {
+    --tee-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M36 7Q50 17 64 7L82 13Q92 22 98 33L85 41L79 35L79 94Q50 97 21 94L21 35L15 41L2 33Q8 22 18 13Z'/%3E%3C/svg%3E");
+    position: absolute; left: 50%; top: 50%;
+    width: min(88cqw, 88cqh); aspect-ratio: 1;
+    translate: -50% -48%;
+    filter: drop-shadow(0 0 0.8px rgba(200,215,255,0.6)) drop-shadow(0 16px 22px rgba(0,0,0,0.55));
+    transition: transform 600ms cubic-bezier(.2,.8,.2,1);
+  }
+  .shirt::before, .shirt::after {
+    content: ''; position: absolute; inset: 0;
+    -webkit-mask: var(--tee-mask) center / 100% 100% no-repeat;
+            mask: var(--tee-mask) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  .shirt::before { background: var(--shirt, #101218); }
+  /* Light from above, folds at the sides */
+  .shirt::after {
+    z-index: 2;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,0.28) 0%, transparent 16%, transparent 84%, rgba(0,0,0,0.28) 100%),
+      linear-gradient(180deg, rgba(255,255,255,0.10) 0%, transparent 38%, rgba(0,0,0,0.22) 100%);
+  }
+  .tee-art-btn .shirt img {
+    position: absolute; z-index: 1;
+    left: 29%; top: 19%; width: 42%; height: auto;
     display: block;
   }
-  .tee-art-btn:hover img { transform: scale(1.04); }
+  .tee-art-btn:hover .shirt { transform: translateY(-4px) rotate(-1.5deg) scale(1.03); }
   .tee-art-btn:focus-visible { outline: 1px dotted var(--accent); outline-offset: -4px; }
 
   /* Title overlay on the art — slides up on hover. Sibling of the lightbox
@@ -1237,7 +1292,6 @@
   /* Communication */
   .channels {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-    max-width: 980px;
   }
   .channel {
     position: relative;
@@ -1348,27 +1402,33 @@
     .scroll-cue { font-size: 8px; margin-top: 36px; letter-spacing: 0.3em; }
     .scroll-cue::after { height: 28px; }
 
-    /* Portraits — extend past the hero's 20px horizontal padding via
-       negative margins and an explicit oversized width, plus a taller
-       aspect ratio so the pair dominates the hero visually. */
+    /* Portraits — two prints laid on the table: each a little over half the
+       width, overlapping in the middle and tilted away from each other, the
+       digital one in front and a step lower. (A <figure> brings 40px side
+       margins of its own; they are zeroed here.) */
     .portraits {
       display: flex;
       flex-direction: row;
       justify-content: center;
-      align-items: stretch;
-      gap: 6px;
-      width: calc(100% + 40px);
-      max-width: none;
-      margin: 0 -20px 32px;
-      padding: 0;
+      align-items: flex-start;
+      gap: 0;
+      width: 100%;
+      max-width: 400px;
+      margin: 4px auto 36px;
+      padding: 0 4px;
     }
     .portrait {
-      flex: 1 1 0;
+      flex: 0 0 54%;
       min-width: 0;
-      aspect-ratio: 8 / 15;
+      margin: 0;
+      aspect-ratio: 4 / 5;
       border-radius: 14px;
+      box-shadow: 0 18px 40px -14px rgba(0,0,0,0.85);
     }
-    .portrait-label { font-size: 10px; letter-spacing: 0.3em; top: 12px; }
+    .portrait--chemist { rotate: -4deg; z-index: 1; }
+    .portrait--digital { rotate: 4deg; z-index: 2; margin: 22px 0 0 -8%; }
+    .portrait:hover { transform: none; }
+    .portrait-label { font-size: 9px; letter-spacing: 0.24em; top: 12px; }
 
     /* Section head */
     .section-head {
@@ -1617,7 +1677,7 @@
       </div>
     </div>
 
-    <article class="project is-flagship">
+    <article class="project is-flagship" style="--glow: #4aa8ff">
       <div class="project-ribbon">
         <span class="num">01</span>
         <span class="sep">/</span>
@@ -1659,7 +1719,7 @@
       </div>
     </article>
 
-    <article class="project is-side">
+    <article class="project is-side" style="--glow: #ff6b5e">
       <div class="project-ribbon">
         <span class="num">02</span>
         <span class="sep">/</span>
@@ -1699,7 +1759,7 @@
       </div>
     </article>
 
-    <article class="project is-side">
+    <article class="project is-side" style="--glow: #f2b84b">
       <div class="project-ribbon">
         <span class="num">03</span>
         <span class="sep">/</span>
@@ -1742,7 +1802,7 @@
       </div>
     </article>
 
-    <article class="project is-side">
+    <article class="project is-side" style="--glow: #3ed598">
       <div class="project-ribbon">
         <span class="num">04</span>
         <span class="sep">/</span>
@@ -1787,7 +1847,7 @@
       </div>
     </article>
 
-    <article class="project is-side">
+    <article class="project is-side" style="--glow: #ff8a3d">
       <div class="project-ribbon">
         <span class="num">05</span>
         <span class="sep">/</span>
@@ -1922,7 +1982,7 @@
         <span class="tee-num">01 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — Before &amp; After AI design">
-          <img src="/assets/tee-before-after-ai.png" alt="Before &amp; After AI — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#000000"><img src="/assets/tee-before-after-ai.png" alt="Before &amp; After AI — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/evolutionen+av+den+maenskliga+hjaernan+foere+och+efter+ai+ekologisk+premium-t-shirt+herr-D66d5fff6851398410bddd5ad?sellable=YDVNLBodxYso2VGAALZj-812-7" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">Before &amp; After AI</span>
@@ -1935,7 +1995,7 @@
         <span class="tee-num">02 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — Universe's Best Game · GO">
-          <img src="/assets/tee-go.png" alt="Universe's Best Game · GO — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#657799"><img src="/assets/tee-go.png" alt="Universe's Best Game · GO — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/go+igo+baduk+weiqi+braedspel+moejliga+drag+vintage-t-shirt+herr-D63696dff8be71616f72e3b9a?sellable=or9RzVNyNGtG7zGgm5Ly-1183-7&amp;appearance=688" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">Universe's Best Game · GO</span>
@@ -1948,7 +2008,7 @@
         <span class="tee-num">03 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — We Are All Star Dust">
-          <img src="/assets/tee-star-dust.png" alt="We Are All Star Dust — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#324eb5"><img src="/assets/tee-star-dust.png" alt="We Are All Star Dust — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/vi+aer+alla+gjorda+av+star+dust+t-shirt+universum+t-shirt+herr-D665f8e0f1a28af3250d3c2d6?sellable=J1MwjVDw5xcYE1jqZ73O-6-7" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">We Are All Star Dust</span>
@@ -1961,7 +2021,7 @@
         <span class="tee-num">04 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — pH 7 · I am Neutral">
-          <img src="/assets/tee-ph7.png" alt="pH 7 · I am Neutral — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#00214d"><img src="/assets/tee-ph7.png" alt="pH 7 · I am Neutral — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/ph+7+jag+aer+neutral+vetenskap+moeter+politik+t-shirt+med+v-ringning+dam-D66c0770e0b3af82742426f66?sellable=40eOB82YdYcx02zl1GEG-1329-13&amp;appearance=4" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">pH 7 · I am Neutral</span>
@@ -1974,7 +2034,7 @@
         <span class="tee-num">05 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — ChatGPT · Gifted Performer Troubadour">
-          <img src="/assets/tee-chatgpt.png" alt="ChatGPT · Gifted Performer Troubadour — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#657799"><img src="/assets/tee-chatgpt.png" alt="ChatGPT · Gifted Performer Troubadour — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/ai+komedi+rolig+chatt+gpt+asna+ai+kul+bytes+v2+vintage-t-shirt+dam-D64fd68a5c4e2be2a75596a2c?sellable=Dp2yXEQ5AgUz02wNabEw-1255-13&amp;appearance=688" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">ChatGPT · Gifted Performer Troubadour</span>
@@ -1987,7 +2047,7 @@
         <span class="tee-num">06 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — There is No Constant Mood">
-          <img src="/assets/tee-constant-mood.png" alt="There is No Constant Mood — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#234d99"><img src="/assets/tee-constant-mood.png" alt="There is No Constant Mood — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/livets+kardiogram+olika+staemningar+unisex+ekologisk+t-shirt+med+avslappnad+passform-D6506db57a519eb0ae3a22727?sellable=R4Belbr8JzuJ8gLea7rv-2095-7&amp;appearance=950" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">There is No Constant Mood</span>
@@ -2000,7 +2060,7 @@
         <span class="tee-num">07 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — Don't Panic, I'm Not Human">
-          <img src="/assets/tee-dont-panic.png" alt="Don't Panic, I'm Not Human — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#000000"><img src="/assets/tee-dont-panic.png" alt="Don't Panic, I'm Not Human — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/utomjordisk+varning+fa+inte+panik+jag+aer+inte+maensklig+ekologisk+premium-t-shirt+herr-D669bfc9c79447a72951091bc?sellable=pN2nMa5ANjigGYJ03GXO-812-7&amp;appearance=2" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">Don't Panic, I'm Not Human</span>
@@ -2014,7 +2074,7 @@
         <span class="tee-new-pip">● Newest</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — Parent of a Newborn">
-          <img src="/assets/tee-parent-newborn.png" alt="Parent of a Newborn — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#657799"><img src="/assets/tee-parent-newborn.png" alt="Parent of a Newborn — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/soemnberoevad+foeraelder+ny+foeraelder+humor+t-shirt+vintage-t-shirt+dam-D63cb96f81d9ab870e5e1f543?sellable=Zb2akxqBexiNx54Lxr3V-1255-13&amp;appearance=688" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">Parent of a Newborn</span>
@@ -2032,7 +2092,7 @@
         <span class="tee-num">09 / 09</span>
         <div class="tee-art-wrap">
           <button type="button" class="tee-art-btn" aria-label="Enlarge — Mindfulness — Living the Moment">
-          <img src="/assets/tee-mindfulness.png" alt="Mindfulness — Living the Moment — t-shirt design" loading="lazy" decoding="async">
+          <span class="shirt" style="--shirt:#000000"><img src="/assets/tee-mindfulness.png" alt="Mindfulness — Living the Moment — t-shirt design" loading="lazy" decoding="async"></span>
           </button>
           <a class="tee-overlay" href="https://www.spreadshirt.se/shop/design/mindfulness+att+leva+nuets+oegonblick+ekologisk+premiumtroeja+dam-D6349b7de9ecade23483fcdae?sellable=yrZl7lADx4i9oY5AAoYE-1431-27&amp;appearance=2" target="_blank" rel="noopener" style="pointer-events:auto;text-decoration:none;">
             <span class="tee-overlay-title">Mindfulness — Living the Moment</span>
@@ -2841,6 +2901,6 @@
     });
   })();
 </script>
-<script src="/taner-motion.js?v=1"></script>
+<script src="/taner-motion.js?v=2"></script>
 </body>
 </html>

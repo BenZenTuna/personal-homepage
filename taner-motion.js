@@ -170,6 +170,30 @@
     }, { passive: true });
   }
 
+  // ---------- Project pictures drift as you scroll ----------
+  // --par runs from -1 (card below the middle of the screen) to 1 (above it);
+  // the CSS turns it into a few pixels of movement inside each card.
+  const projects = [...document.querySelectorAll('.project')];
+  if (projects.length) {
+    const visible = new Set();
+    const po = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target);
+    }), { rootMargin: '10% 0px' });
+    projects.forEach(p => po.observe(p));
+    let queued = false;
+    const drift = () => {
+      queued = false;
+      const vh = window.innerHeight;
+      visible.forEach(p => {
+        const r = p.getBoundingClientRect();
+        const t = (vh / 2 - (r.top + r.height / 2)) / (vh / 2 + r.height / 2);
+        p.style.setProperty('--par', Math.max(-1, Math.min(1, t)).toFixed(3));
+      });
+    };
+    window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(drift); } }, { passive: true });
+    drift();
+  }
+
   drawJourney(false);
 
   // ---------- Journey line in About ----------
